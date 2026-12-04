@@ -32,7 +32,7 @@ jobs:
       - name: Yalnızca düzeltilmiş ZIP dosyasını aç
         run: |
           set -euxo pipefail
-          ZIP_FILE="Zaman_Makinesi_Duzeltilmis_Android.zip"
+          ZIP_FILE="Zaman_Makinesi_Duzeltilmis_Android(2).zip"
           test -f "$ZIP_FILE"
           mkdir -p extracted
           unzip -q "$ZIP_FILE" -d extracted
