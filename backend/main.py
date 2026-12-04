@@ -1,17 +1,10 @@
 import os
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+import secrets
+from fastapi import FastAPI, HTTPException, Header
 from pydantic import BaseModel
 from openai import OpenAI
 
 app = FastAPI(title="Zaman Makinesi API")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["POST", "GET"],
-    allow_headers=["*"],
-)
 
 client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
@@ -19,14 +12,21 @@ class ChatRequest(BaseModel):
     message: str
     mode: str = "past"
 
+def check_access(authorization):
+    expected = os.environ.get("APP_ACCESS_TOKEN")
+    if not expected or authorization != f"Bearer {expected}":
+        raise HTTPException(status_code=401, detail="Yetkisiz erişim")
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
 @app.post("/chat")
-def chat(request: ChatRequest):
+def chat(request: ChatRequest, authorization: str = Header(default="")):
+    check_access(authorization)
+
     if not os.environ.get("OPENAI_API_KEY"):
-        raise HTTPException(status_code=500, detail="API anahtarı sunucuda ayarlı değil")
+        raise HTTPException(status_code=500, detail="API anahtarı ayarlı değil")
 
     if not request.message.strip():
         raise HTTPException(status_code=400, detail="Mesaj boş olamaz")
@@ -39,7 +39,7 @@ def chat(request: ChatRequest):
     try:
         response = client.responses.create(
             model=os.environ.get("OPENAI_MODEL", "gpt-4.1-mini"),
-            instructions=role + " Kendini yapay zekâ olarak tanıtma; rolünü koru.",
+            instructions=role + " Rolünü koru ve Türkçe cevap ver.",
             input=request.message,
         )
         return {"reply": response.output_text}
