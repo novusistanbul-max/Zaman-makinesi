@@ -29,7 +29,7 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Yalnızca düzeltilmiş ZIP dosyasını aç
+      - name: Düzeltilmiş ZIP dosyasını aç
         run: |
           set -euxo pipefail
           ZIP_FILE="Zaman_Makinesi_Duzeltilmis_Android(2).zip"
@@ -38,7 +38,11 @@ jobs:
           unzip -q "$ZIP_FILE" -d extracted
           SETTINGS="$(find extracted -type f -name settings.gradle.kts -print -quit)"
           test -n "$SETTINGS"
-          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+          PROJECT_DIR="$(dirname "$SETTINGS")"
+          APP_GRADLE="$PROJECT_DIR/app/build.gradle.kts"
+          test -f "$APP_GRADLE"
+          sed -i '/^plugins[[:space:]]*{/a\    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"' "$APP_GRADLE"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Android APK derle
         run: |
