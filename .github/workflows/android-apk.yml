@@ -21,11 +21,8 @@ jobs:
       - name: ZIP dosyasını aç
         run: |
           mkdir -p extracted
-          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ZIP dosyası bulunamadı"
-            exit 1
-          fi
+          ZIP_FILE=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
+          test -n "$ZIP_FILE" || { echo "ZIP bulunamadı"; exit 1; }
           unzip -q "$ZIP_FILE" -d extracted
 
       - name: Java 17 kur
@@ -34,25 +31,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Gradle kurulumu
+      - name: Gradle 8.10.2 kur
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
 
-      - name: APK oluştur
+      - name: Android projesini bul ve APK oluştur
         run: |
-          WRAPPER=$(find extracted -type f -name gradlew | head -n 1)
-          if [ -z "$WRAPPER" ]; then
-            echo "gradlew dosyası ZIP içinde bulunamadı"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$WRAPPER")
-          chmod +x "$WRAPPER"
+          SETTINGS=$(find extracted -type f -name settings.gradle.kts | head -n 1)
+          test -n "$SETTINGS" || { echo "Android proje dosyası bulunamadı"; exit 1; }
+          PROJECT_DIR=$(dirname "$SETTINGS")
           cd "$PROJECT_DIR"
-          ./gradlew assembleDebug
-          echo "APK_PATH=$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+          gradle assembleDebug
+          test -f app/build/outputs/apk/debug/app-debug.apk
 
       - name: APK dosyasını kaydet
         uses: actions/upload-artifact@v4
         with:
           name: Zaman-Makinesi-APK
-          path: ${{ env.APK_PATH }}
+          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
           
