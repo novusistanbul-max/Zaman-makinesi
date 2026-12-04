@@ -1,0 +1,1 @@
+Bu kaynak paketi bir başlangıç/MVP örneğidir. Üretici künyesi kullanıcının talep ettiği metin olarak eklenmiştir; unvanın ve isim kullanımının doğruluğu veya yetkisi doğrulanmamıştır. Yayın öncesi yazılı onay alın.
