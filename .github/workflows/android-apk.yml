@@ -1,3 +1,4 @@
+
 name: Android APK oluştur
 
 on:
@@ -17,6 +18,16 @@ jobs:
       - name: Projeyi indir
         uses: actions/checkout@v4
 
+      - name: ZIP dosyasını aç
+        run: |
+          mkdir -p extracted
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP dosyası bulunamadı"
+            exit 1
+          fi
+          unzip -q "$ZIP_FILE" -d extracted
+
       - name: Java 17 kur
         uses: actions/setup-java@v4
         with:
@@ -28,11 +39,20 @@ jobs:
 
       - name: APK oluştur
         run: |
-          chmod +x gradlew
+          WRAPPER=$(find extracted -type f -name gradlew | head -n 1)
+          if [ -z "$WRAPPER" ]; then
+            echo "gradlew dosyası ZIP içinde bulunamadı"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$WRAPPER")
+          chmod +x "$WRAPPER"
+          cd "$PROJECT_DIR"
           ./gradlew assembleDebug
+          echo "APK_PATH=$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
 
       - name: APK dosyasını kaydet
         uses: actions/upload-artifact@v4
         with:
           name: Zaman-Makinesi-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.APK_PATH }}
+          
